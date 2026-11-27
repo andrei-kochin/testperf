@@ -6,15 +6,18 @@ wait already exceeds a latency budget cannot meet it on any GPU.
 
   --geometry NAME[,NAME...]   budget_480ms, card_1.04s, card_30.4s, or custom with --diar-* frames
   --diar-chunk/--diar-rc/--diar-fifo/--diar-spkcache/--diar-update-period/--diar-lc  custom geometry
+                              (--diar-lc defaults to 1, the model's own left context)
 """
 from ..common import get_arg, get_list_arg
 
 FRAME_MS = 80
+# chunk_left_context in the nvidia/diar_streaming_sortformer_4spk-v2.1 config
+DEFAULT_LEFT_CONTEXT = 1
 
 GEOMETRIES = {
-  'budget_480ms': {'chunk': 6, 'rc': 0, 'fifo': 188, 'spkcache': 188, 'update-period': 144, 'lc': 0},
-  'card_1.04s': {'chunk': 6, 'rc': 7, 'fifo': 188, 'spkcache': 188, 'update-period': 144, 'lc': 0},
-  'card_30.4s': {'chunk': 340, 'rc': 40, 'fifo': 40, 'spkcache': 188, 'update-period': 300, 'lc': 0},
+  'budget_480ms': {'chunk': 6, 'rc': 0, 'fifo': 188, 'spkcache': 188, 'update-period': 144, 'lc': 1},
+  'card_1.04s': {'chunk': 6, 'rc': 7, 'fifo': 188, 'spkcache': 188, 'update-period': 144, 'lc': 1},
+  'card_30.4s': {'chunk': 340, 'rc': 40, 'fifo': 40, 'spkcache': 188, 'update-period': 300, 'lc': 1},
 }
 
 
@@ -26,7 +29,8 @@ def custom_geometry():
   missing = [key for key, value in values.items() if value is None and key != 'lc']
   if missing:
     raise Exception(f'Custom geometry needs --diar-{", --diar-".join(missing)}')
-  values['lc'] = values['lc'] or 0
+  if values['lc'] is None:
+    values['lc'] = DEFAULT_LEFT_CONTEXT
   return values
 
 

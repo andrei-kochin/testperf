@@ -39,6 +39,7 @@ class Model(SpeechModel):
     self.model = model.to(self.device).eval()
     modules = self.model.sortformer_modules
     modules.chunk_len = self.geometry['chunk']
+    modules.chunk_left_context = self.geometry['lc']
     modules.chunk_right_context = self.geometry['rc']
     modules.fifo_len = self.geometry['fifo']
     modules.spkcache_len = self.geometry['spkcache']
