@@ -16,7 +16,7 @@ RUN git clone https://github.com/NVIDIA/NeMo-Speech.cpp /opt/NeMo-Speech.cpp \
 
 # Optional local patches, e.g. the first-partial latency instrumentation used by bench asr --mode stream
 COPY dockers/speech/patches /tmp/patches
-RUN cd /opt/NeMo-Speech.cpp && for p in /tmp/patches/nemo-speech/*.patch; do [ -f "$p" ] && git apply "$p" || true; done
+RUN cd /opt/NeMo-Speech.cpp && for p in /tmp/patches/nemo-speech/*.patch; do [ -f "$p" ] || continue; git apply "$p" || exit 1; done
 
 RUN R=$(rocm-sdk path --root) && cd /opt/NeMo-Speech.cpp \
     && cmake --preset cpu-asr -B build/hip -DCMAKE_BUILD_TYPE=Release \
