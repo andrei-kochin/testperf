@@ -10,7 +10,9 @@ class Model(NemoSpeechCLI):
     --concurrency LIST   (default 8)
     --language TAG       (default en-US)
   Needs reference transcripts (refs.tsv, see --refs). Punctuation is disabled and text is
-  lowercased keeping [a-z0-9'] before scoring. RTFx includes process start and model load.
+  lowercased keeping [a-z0-9'] before scoring. A referenced file without a hypothesis is scored
+  as an empty transcript (all deletions) and counted in missing_hypotheses.
+  RTFx includes process start and model load.
   """
   result_columns = ['wer_percent', 'substitutions', 'deletions', 'insertions', 'reference_words',
                     'scored_files', 'missing_hypotheses', 'rtfx_including_load', 'wall_seconds']
@@ -46,9 +48,10 @@ class Model(NemoSpeechCLI):
       hypothesis = output_dir / f'{path.stem}.txt'
       if not hypothesis.exists():
         missing += 1
+        pairs.append((reference, ''))
         continue
       pairs.append((reference, hypothesis.read_text(encoding='utf-8')))
-    if not pairs:
+    if not pairs or missing == len(pairs):
       raise RuntimeError(f'No hypotheses named <utterance>.txt found in {output_dir.as_posix()}')
     row = word_error_rate(pairs)
     row.update({

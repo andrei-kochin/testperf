@@ -1,5 +1,6 @@
 """Stand-in for the NeMo-Speech.cpp CLI: answers "bench asr", "transcribe" and "diarize" like the real tool."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -27,7 +28,8 @@ if command == ['bench', 'asr']:
   print(json.dumps({'command': 'bench asr', 'files': len(files), 'load_ms': 1.5, 'mode': arg('--mode'), 'runs': runs}))
 elif command == ['transcribe']:
   output_dir = Path(arg('--output-dir'))
-  for path in files:
+  skip = int(os.environ.get('FAKE_NEMO_SPEECH_SKIP_FILES', '0'))
+  for path in files[skip:]:
     (output_dir / f'{path.stem}.txt').write_text('hello world')
 elif command == ['diarize']:
   output_dir = Path(arg('--output-dir'))

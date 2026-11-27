@@ -172,3 +172,16 @@ class TestNemoSpeechRunners:
     assert result['scored_files'] == 2
     assert result['wer_percent'] == pytest.approx(25.0)
     os.remove(steps_with(steps, 'Workbook')[0])
+
+  def test_transcribe_missing_hypothesis_counts_as_deletions(self, tmp_path):
+    refs = tmp_path / 'refs.tsv'
+    refs.write_text('synthetic-0000\thello world\nsynthetic-0001\thello there\n')
+    env = fake_tool_env()
+    env['FAKE_NEMO_SPEECH_SKIP_FILES'] = '1'
+    steps = run_test_perf(['models.speech.nemotron.transcribe', '--model', 'fake.gguf', '--synthetic', '3',
+                           '--refs', str(refs)], env)
+    result = steps_with(steps, 'Speech Result')[0]
+    assert result['missing_hypotheses'] == 1
+    assert result['deletions'] == 2
+    assert result['wer_percent'] == pytest.approx(75.0)
+    os.remove(steps_with(steps, 'Workbook')[0])
