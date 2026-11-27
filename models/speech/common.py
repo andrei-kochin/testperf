@@ -430,7 +430,9 @@ def ort_session(model_path, providers, disable_cpu_fallback=False, profile_prefi
   if missing:
     raise Exception(f'{", ".join(missing)} is not available, available: {", ".join(ort.get_available_providers())}')
   options = ort.SessionOptions()
-  if disable_cpu_fallback:
+  if disable_cpu_fallback and providers != ['CPUExecutionProvider']:
+    # ONNX Runtime rejects an explicit CPU EP together with session.disable_cpu_ep_fallback
+    providers = [p for p in providers if p != 'CPUExecutionProvider']
     options.add_session_config_entry('session.disable_cpu_ep_fallback', '1')
   if profile_prefix:
     options.enable_profiling = True
