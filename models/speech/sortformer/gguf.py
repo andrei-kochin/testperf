@@ -3,7 +3,7 @@ import shutil
 
 from ..common import get_list_arg, temp_path
 from ..nemo_speech import NemoSpeechCLI
-from .common import compute_ms_per_chunk, designed_wait_ms, selected_geometries
+from .common import amortized_chunk_ms, designed_wait_ms, selected_geometries
 
 # Runtime presets of the tool, with their published designed waits
 PRESETS = {'streaming': 1600, 'offline': 8000}
@@ -16,11 +16,11 @@ class Model(NemoSpeechCLI):
     --preset LIST        tool presets instead of / in addition to geometries (streaming, offline)
     --concurrency LIST   files in flight on one model (default 1,8)
   Wall time is the whole tool process, so RTFx includes startup and model load (~0.2 s).
-  compute_ms_per_chunk = chunk ms / RTFx is the mean device time per chunk step; added to the
-  designed wait it estimates end-to-end latency (capture, transport and queueing excluded).
+  amortized_chunk_ms = chunk ms / RTFx is wall time per audio chunk amortized over all streams in
+  flight (a throughput figure); it is not per-stream chunk latency and not an end-to-end estimate.
   Do not combine --preset with a v2.1 GGUF: its presets select the v2 1.6 s / 8 s geometries.
   """
-  result_columns = ['concurrency', 'designed_wait_ms', 'rtfx', 'compute_ms_per_chunk', 'rttm_files',
+  result_columns = ['concurrency', 'designed_wait_ms', 'rtfx', 'amortized_chunk_ms', 'rttm_files',
                     'segments', 'wall_seconds']
 
   def sweep_points(self):
@@ -64,7 +64,7 @@ class Model(NemoSpeechCLI):
       'concurrency': point['concurrency'],
       'designed_wait_ms': point['designed_wait_ms'],
       'rtfx': rtfx,
-      'compute_ms_per_chunk': compute_ms_per_chunk(point['frames'], rtfx) if point['frames'] else None,
+      'amortized_chunk_ms': amortized_chunk_ms(point['frames'], rtfx) if point['frames'] else None,
       'rttm_files': len(rttm_files),
       'segments': segments,
       'wall_seconds': wall_seconds,

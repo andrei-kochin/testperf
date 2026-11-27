@@ -47,6 +47,10 @@ def designed_wait_ms(frames):
   return (frames['chunk'] + frames['rc']) * FRAME_MS
 
 
-def compute_ms_per_chunk(frames, rtfx):
-  """Mean device time per chunk step derived from throughput (not a p50/p95)."""
+def amortized_chunk_ms(frames, rtfx):
+  """Chunk ms / RTFx: wall time per audio chunk amortized over all concurrent streams.
+
+  A throughput figure, not the latency of a chunk step: with several streams in flight each
+  stream can wait much longer than this for its chunk.
+  """
   return frames['chunk'] * FRAME_MS / rtfx if rtfx else None

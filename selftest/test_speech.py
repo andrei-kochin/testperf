@@ -160,7 +160,7 @@ class TestNemoSpeechRunners:
     result = steps_with(steps, 'Speech Result')[0]
     assert result['designed_wait_ms'] == 480
     assert result['rttm_files'] == 3 and result['segments'] == 3
-    assert result['compute_ms_per_chunk'] == pytest.approx(480 / result['rtfx'])
+    assert result['amortized_chunk_ms'] == pytest.approx(480 / result['rtfx'])
     os.remove(steps_with(steps, 'Workbook')[0])
 
   def test_transcribe_wer(self, tmp_path):
