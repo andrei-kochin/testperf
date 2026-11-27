@@ -133,12 +133,25 @@ class TestNemoSpeechRunners:
       'lookahead 320 ms, concurrency 1', 'lookahead 320 ms, concurrency 4']
     assert [r['within_budget'] for r in results] == [True, False, False, False]
     assert results[1]['rtfx'] == 40.0
+    # Points above concurrency 1 run a concurrency-1 baseline in the same call
+    assert [r['transcript_mismatches'] for r in results] == [0, 1, 0, 1]
+    commands = steps_with(steps, 'Command Line')
+    assert '-c 1,4 --asr.streaming.rnnt_right_context 3' in commands[3]
     os.remove(steps_with(steps, 'Workbook')[0])
 
   def test_batch_size_selects_points(self):
     steps = run_test_perf(['models.speech.nemotron.offline', '--model', 'fake.gguf', '--synthetic', '3',
                            '--concurrency', '1,8,32', '--batch-size', '2'], fake_tool_env())
-    assert [r['point'] for r in steps_with(steps, 'Speech Result')] == ['concurrency 32']
+    results = steps_with(steps, 'Speech Result')
+    assert [r['point'] for r in results] == ['concurrency 32']
+    assert results[0]['rtfx'] == 320.0 and results[0]['transcript_mismatches'] == 1
+    os.remove(steps_with(steps, 'Workbook')[0])
+
+  def test_no_baseline(self):
+    steps = run_test_perf(['models.speech.nemotron.offline', '--model', 'fake.gguf', '--synthetic', '3',
+                           '--concurrency', '8', '--no-baseline'], fake_tool_env())
+    assert steps_with(steps, 'Speech Result')[0]['transcript_mismatches'] == 0
+    assert ' -c 8 ' in steps_with(steps, 'Command Line')[0]
     os.remove(steps_with(steps, 'Workbook')[0])
 
   def test_sortformer_gguf_geometry(self):

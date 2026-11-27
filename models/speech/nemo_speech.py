@@ -15,7 +15,7 @@ import subprocess
 from time import perf_counter
 
 from class_model import Model
-from .common import get_arg, get_corpus, use_sweep_as_batches
+from .common import get_arg, get_corpus, has_flag, use_sweep_as_batches
 
 
 class NemoSpeechCLI(Model):
@@ -98,14 +98,23 @@ class NemoSpeechASR(NemoSpeechCLI):
     --repetitions N        passes over the corpus per point (-n, default 1)
     --warmup N             tool warm-up utterances (default 1)
     --language TAG         (default en-US)
+    --no-baseline          skip the concurrency-1 pass before each point
+  The tool counts transcript mismatches against the first transcript of each file within one
+  call, so a point with concurrency N > 1 runs "-c 1,N" and reports the N run: mismatches are
+  against the concurrency-1 transcripts. The baseline pass adds to the point's wall time.
+  Points define 'concurrency' and their other tool arguments in 'args'.
   """
   mode = None
+
+  def concurrency_levels(self, point):
+    concurrency = point['concurrency']
+    return f'1,{concurrency}' if concurrency > 1 and not has_flag('--no-baseline') else str(concurrency)
 
   def build_command(self, point):
     return [
       *self.command, 'bench', 'asr', self.corpus.materialize().as_posix(),
       '--model', self.model_file, '--gpu', self.gpu, '--mode', self.mode,
-      *point['args'],
+      '-c', self.concurrency_levels(point), *point['args'],
       '-n', get_arg('--repetitions', '1'), '--warmup', get_arg('--warmup', '1'),
       '--language', get_arg('--language', 'en-US'), '--json',
       *self.extra_args,
@@ -113,7 +122,10 @@ class NemoSpeechASR(NemoSpeechCLI):
 
   def parse_result(self, point, stdout, wall_seconds):
     data = parse_json_output(stdout)
-    run = data['runs'][0]
+    runs = [run for run in data['runs'] if run.get('concurrency') == point['concurrency']]
+    if not runs:
+      raise RuntimeError(f'No run with concurrency {point["concurrency"]} in tool output')
+    run = runs[-1]
     row = {key: run.get(key) for key in self.result_columns if key in run}
     row['load_ms'] = data.get('load_ms')
     row.update(self.point_columns(point, run))

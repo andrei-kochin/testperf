@@ -14,6 +14,7 @@ class Model(NemoSpeechASR):
     --budget-ms MS         latency budget for the within_budget column (default 500)
   First partial is wall time from the first audio push to the first non-empty hypothesis.
   within_budget requires both the lookahead and the first-partial p95 to be inside the budget.
+  transcript_mismatches compares with a concurrency-1 pass at the same right context (see NemoSpeechASR).
   """
   mode = 'stream'
   result_columns = ['lookahead_ms', 'concurrency', 'rtfx', 'first_partial_ms_p50', 'first_partial_ms_p95',
@@ -27,7 +28,8 @@ class Model(NemoSpeechASR):
       points.append({
         'name': f'lookahead {lookahead_ms} ms, concurrency {concurrency}',
         'lookahead_ms': lookahead_ms,
-        'args': ['-c', concurrency, '--asr.streaming.rnnt_right_context', right_context],
+        'concurrency': concurrency,
+        'args': ['--asr.streaming.rnnt_right_context', right_context],
       })
     return points
 
