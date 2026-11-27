@@ -1,3 +1,4 @@
+import hashlib
 import os
 
 import numpy as np
@@ -20,7 +21,11 @@ class Model(SileroNumpyStream):
 
   def _cache_path(self, batch_size):
     base = os.path.splitext(os.path.basename(self.model_file))[0]
-    return self.get_file_path(f'{base}_b{batch_size}.mxr')
+    # Programs depend on the MIGraphX version, the disabled GPU passes and the model contents
+    with open(self.model_file, 'rb') as f:
+      model_hash = hashlib.sha1(f.read()).hexdigest()
+    key = '|'.join([migraphx.__version__, os.environ.get('MIGRAPHX_DISABLE_PASSES', ''), model_hash])
+    return self.get_file_path(f'{base}_b{batch_size}_{hashlib.sha1(key.encode()).hexdigest()[:8]}.mxr')
 
   def prepare_batch(self, batch_size):
     super().prepare_batch(batch_size)
