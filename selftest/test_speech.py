@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -73,6 +74,26 @@ class TestCorpus:
     corpus = Corpus(tmp_path, names=['utt-2.wav', 'utt-0.wav'], max_files=1)
     assert [p.name for p in corpus.files] == ['utt-2.wav']
     assert corpus.is_subset
+
+  def test_materialize_keys_subsets_by_files(self, tmp_path):
+    self.make_corpus(tmp_path, [1.0, 3.0, 2.0])
+    first = Corpus(tmp_path, names=['utt-0.wav']).materialize()
+    second = Corpus(tmp_path, names=['utt-1.wav']).materialize()
+    assert first != second
+    assert [p.name for p in first.iterdir()] == ['utt-0.wav']
+    assert [p.name for p in second.iterdir()] == ['utt-1.wav']
+    shutil.rmtree(first)
+    shutil.rmtree(second)
+
+  def test_materialize_converts_flac(self, tmp_path):
+    sf = pytest.importorskip('soundfile')
+    write_wav(tmp_path / 'utt-0.wav', np.zeros(16000, dtype=np.float32))
+    sf.write(str(tmp_path / 'utt-1.flac'), np.full(8000, 0.25, dtype=np.float32), 16000)
+    directory = Corpus(tmp_path).materialize()
+    assert directory != tmp_path
+    assert sorted(p.name for p in directory.iterdir()) == ['utt-0.wav', 'utt-1.wav']
+    assert Corpus(directory).durations == pytest.approx([1.0, 0.5])
+    shutil.rmtree(directory)
 
 
 class TestSpeechModelRun:

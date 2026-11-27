@@ -8,6 +8,7 @@ Corpus selection (any speech test):
   --max-files N       use only the first N files
   --refs FILE         tab-separated "utterance-id<TAB>transcript" (default: refs.tsv in the audio dir)
 """
+import hashlib
 import io
 import json
 import os
@@ -215,16 +216,34 @@ class Corpus:
     return [order[i:i + batch_size] for i in range(0, len(order), batch_size)]
 
   def materialize(self):
-    """Directory that contains exactly this corpus, for tools that take a directory."""
-    if not self.is_subset:
+    """Directory that contains exactly this corpus as .wav files, for tools that take a directory.
+
+    Subsets and corpora with other formats go to temp/speech_subset, keyed by the selected files:
+    WAV files are linked, others (FLAC) converted to 16-bit PCM WAV, since the NeMo-Speech.cpp
+    commands read WAV files only.
+    """
+    convert = [path.suffix.lower() != '.wav' for path in self.files]
+    if not self.is_subset and not any(convert):
       return self.directory
-    dest = temp_path('speech_subset', f'{self.directory.name}_{len(self.files)}')
-    if dest.exists() and len(list(dest.iterdir())) == len(self.files):
+    stems = [path.stem for path in self.files]
+    if len(set(stems)) != len(stems):
+      raise Exception('Corpus files must have unique names without extension to be passed as a WAV directory')
+    key = hashlib.sha1('\n'.join(path.resolve().as_posix() for path in self.files).encode()).hexdigest()[:8]
+    dest = temp_path('speech_subset', f'{self.directory.name}_{len(self.files)}_{key}')
+    if dest.exists() and len(list(dest.glob('*.wav'))) == len(self.files):
       return dest
     dest.mkdir(parents=True, exist_ok=True)
-    for path in self.files:
-      link = dest / path.name
+    for path, to_wav in zip(self.files, convert):
+      link = dest / f'{path.stem}.wav'
       if link.exists():
+        continue
+      if to_wav:
+        audio, sample_rate = read_audio(path)
+        if sample_rate != SAMPLE_RATE:
+          raise Exception(f'{path} is {sample_rate} Hz, only {SAMPLE_RATE} Hz is supported')
+        partial = link.with_suffix('.part')
+        write_wav(partial, audio)
+        os.replace(partial, link)
         continue
       try:
         os.symlink(path.resolve(), link)
