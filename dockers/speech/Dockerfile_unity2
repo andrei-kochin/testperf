@@ -26,6 +26,8 @@ RUN cd /opt/fairseq2/fairseq2n && cmake -GNinja -B build -DBUILD_TESTING=OFF && 
 RUN git clone --depth 1 https://github.com/facebookresearch/seamless_communication.git /opt/seamless_communication \
     && pip3 install --no-deps /opt/seamless_communication \
     && pip3 install --no-deps importlib_resources ruamel.yaml \
-    && pip3 install -c /tmp/torch-constraint.txt soundfile librosa pyyaml tqdm requests
+    && pip3 install -c /tmp/torch-constraint.txt soundfile librosa pyyaml tqdm requests \
+       'overrides~=7.3' 'jiwer~=3.0' 'sacrebleu~=2.3' openpyxl \
+    && pip3 install --no-deps 'torcheval~=0.0.6'
 
 ENV FAIRSEQ2_CACHE_DIR=/root/testperf/temp/fairseq2_cache
