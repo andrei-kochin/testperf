@@ -54,6 +54,9 @@ def get_silero_file(file_name):
       urllib.request.urlretrieve(wheel['url'], wheel_path.as_posix())
     with zipfile.ZipFile(wheel_path) as archive:
       dest.write_bytes(archive.read(f'silero_vad/data/{file_name}'))
+  expected = SILERO_SHA256.get(file_name)
+  if expected and file_sha256(dest) != expected:
+    raise Exception(f'{dest} does not match the silero-vad {SILERO_VERSION} SHA256, delete it to download it again')
   return dest.as_posix()
 
 
