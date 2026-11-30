@@ -48,6 +48,16 @@ class Model(SpeechModel):
       raise Exception(f'No file is at least {self.window_samples / SAMPLE_RATE} s long')
     return self.corpus.groups(batch_size, long_enough)
 
+  def unit_audio_seconds(self, unit):
+    if self.window == 'whole':
+      return super().unit_audio_seconds(unit)
+    # unfold() drops the tail that does not fill a window; count only the audio the windows cover
+    samples = 0
+    for i in unit:
+      windows = 1 + (len(self.corpus.audio(i)) - self.window_samples) // self.step_samples
+      samples += self.window_samples + (windows - 1) * min(self.step_samples, self.window_samples)
+    return samples / SAMPLE_RATE
+
   def unit_tensor(self, unit):
     if self.window == 'whole':
       waves = [torch.from_numpy(self.corpus.audio(i)) for i in unit]
