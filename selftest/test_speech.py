@@ -13,6 +13,7 @@ from common import get_combined_output
 PARENT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PARENT_DIR)
 from models.speech.common import Corpus, prepare_synthetic, word_error_rate, word_errors, write_wav
+from models.speech.nemo_speech import split_command
 
 FAKE_TOOL = os.path.join(PARENT_DIR, 'selftest', 'models', 'fake_nemo_speech.py')
 
@@ -132,6 +133,12 @@ class TestSpeechModelRun:
 
 
 class TestNemoSpeechRunners:
+  def test_split_command_keeps_quoted_arguments(self):
+    if os.name == 'nt':
+      assert split_command('"C:\\Program Files\\py.exe" tool.py') == ['C:\\Program Files\\py.exe', 'tool.py']
+    else:
+      assert split_command("'/opt/my tools/nemo-speech' --x 'a b'") == ['/opt/my tools/nemo-speech', '--x', 'a b']
+
   def test_stream_sweep_runs_every_point(self):
     steps = run_test_perf(['models.speech.nemotron.stream', '--model', 'fake.gguf', '--synthetic', '3',
                            '--right-context', '0,3', '--concurrency', '1,4', '--budget-ms', '300'], fake_tool_env())

@@ -11,11 +11,19 @@ Without --batch-size every sweep point runs; --batch-size 0,2 picks points by in
 """
 import json
 import os
+import shlex
 import subprocess
 from time import perf_counter
 
 from class_model import Model
 from .common import get_arg, get_corpus, has_flag, use_sweep_as_batches
+
+
+def split_command(value):
+  """Split a command line like a shell, keeping quoted arguments; on Windows backslashes stay path separators."""
+  if os.name != 'nt':
+    return shlex.split(value)
+  return [token[1:-1] if len(token) > 1 and token[0] == token[-1] == '"' else token for token in shlex.split(value, posix=False)]
 
 
 class NemoSpeechCLI(Model):
@@ -26,8 +34,8 @@ class NemoSpeechCLI(Model):
     super().__init__()
     self.total_inference_runs = 1
     self.empty_runs = 0
-    self.command = (get_arg('--nemo-speech') or os.environ.get('NEMO_SPEECH_CMD', 'nemo-speech')).split()
-    self.extra_args = os.environ.get('NEMO_SPEECH_EXTRA_ARGS', '').split()
+    self.command = split_command(get_arg('--nemo-speech') or os.environ.get('NEMO_SPEECH_CMD', 'nemo-speech'))
+    self.extra_args = split_command(os.environ.get('NEMO_SPEECH_EXTRA_ARGS', ''))
     self.model_file = get_arg('--model')
     if not self.model_file:
       raise Exception('Missing --model "path/to/model.gguf"')
