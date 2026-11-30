@@ -56,7 +56,7 @@ Audio corpus (16 kHz):
 | `models.speech.nemotron.{offline,stream,transcribe}` | NeMo-Speech.cpp CLI | one tool call per sweep point |
 | `models.speech.sortformer.gguf` | NeMo-Speech.cpp CLI | one tool call per sweep point |
 
-Batch size is the number of streams or files per run. NeMo-Speech.cpp runners time themselves (concurrency, streaming first-partial latency), so there each batch index is a sweep point; without `--batch-size` all points run. Every file documents its options in the class docstring.
+Batch size is the number of streams or files per run. NeMo-Speech.cpp runners time themselves (concurrency), so there each batch index is a sweep point; without `--batch-size` all points run. The pinned NeMo-Speech.cpp does not emit streaming first-partial timing, so the `first_partial_ms_*` and `within_budget` columns of `nemotron.stream` are empty. Every file documents its options in the class docstring.
 
 The ONNX Silero runners report how many kernels each execution provider ran, so a silent CPU fallback is visible; `--no-cpu-fallback` makes it an error. The stock `silero_vad.onnx` does not compile with MIGraphX; `migx_cache` needs an If-free export.
 

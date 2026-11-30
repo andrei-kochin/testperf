@@ -14,7 +14,8 @@ RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 \
 RUN git clone https://github.com/NVIDIA/NeMo-Speech.cpp /opt/NeMo-Speech.cpp \
     && cd /opt/NeMo-Speech.cpp && git checkout ${NEMO_SPEECH_COMMIT} && git submodule update --init --recursive
 
-# Optional local patches, e.g. the first-partial latency instrumentation used by bench asr --mode stream
+# Optional local patches (none included). The pinned commit does not emit first-partial latency for
+# bench asr --mode stream; an instrumentation patch for it would go in patches/nemo-speech/
 COPY dockers/speech/patches /tmp/patches
 RUN cd /opt/NeMo-Speech.cpp && for p in /tmp/patches/nemo-speech/*.patch; do [ -f "$p" ] || continue; git apply "$p" || exit 1; done
 
