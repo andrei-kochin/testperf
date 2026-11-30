@@ -7,14 +7,14 @@ from .torch_common import SileroRebuiltStream
 class Model(SileroRebuiltStream):
   """Silero VAD streaming inference using the rebuilt nn.Module with torch.compile.
 
-  --compile-mode reduce-overhead|default|max-autotune (default reduce-overhead, i.e. CUDA/HIP graphs)
+  --compile-mode reduce-overhead|default|max-autotune (default reduce-overhead; reduce-overhead and max-autotune use CUDA/HIP graphs)
   --compile-backend NAME   (default inductor)
   """
   def __init__(self):
     super().__init__()
     self.compile_mode = get_arg('--compile-mode', 'reduce-overhead')
     self.compile_backend = get_arg('--compile-backend', 'inductor')
-    self.uses_graphs = self.compile_mode == 'reduce-overhead' and self.device.type == 'cuda' and self.compile_backend == 'inductor'
+    self.uses_graphs = self.compile_mode in ('reduce-overhead', 'max-autotune') and self.device.type == 'cuda' and self.compile_backend == 'inductor'
     # Graph capture happens on the first calls after compilation
     self.empty_runs = 3
 
