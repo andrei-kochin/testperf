@@ -21,7 +21,7 @@ if command == ['bench', 'asr']:
     run = {'audio_seconds': 100.0, 'concurrency': concurrency, 'rtfx': 10.0 * concurrency,
            'transcript_mismatches': 1 if runs else 0, 'utterances': len(files), 'utterances_per_second': 1.5,
            'wall_seconds': 10.0}
-    if arg('--mode') == 'stream':
+    if arg('--mode') == 'stream' and 'FAKE_NEMO_SPEECH_NO_FIRST_PARTIAL' not in os.environ:
       right_context = int(arg('--asr.streaming.rnnt_right_context', '0'))
       run.update({'first_partial_ms_p50': 90.0 + right_context, 'first_partial_ms_p95': 120.0 * concurrency})
     runs.append(run)

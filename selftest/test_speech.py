@@ -139,6 +139,14 @@ class TestNemoSpeechRunners:
     else:
       assert split_command("'/opt/my tools/nemo-speech' --x 'a b'") == ['/opt/my tools/nemo-speech', '--x', 'a b']
 
+  def test_stream_without_first_partial(self):
+    env = fake_tool_env()
+    env['FAKE_NEMO_SPEECH_NO_FIRST_PARTIAL'] = '1'
+    steps = run_test_perf(['models.speech.nemotron.stream', '--model', 'fake.gguf', '--synthetic', '3',
+                           '--right-context', '0', '--concurrency', '1'], env)
+    assert steps_with(steps, 'Speech Result')[0]['within_budget'] is None
+    os.remove(steps_with(steps, 'Workbook')[0])
+
   def test_stream_sweep_runs_every_point(self):
     steps = run_test_perf(['models.speech.nemotron.stream', '--model', 'fake.gguf', '--synthetic', '3',
                            '--right-context', '0,3', '--concurrency', '1,4', '--budget-ms', '300'], fake_tool_env())
