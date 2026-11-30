@@ -182,7 +182,7 @@ class TestNemoSpeechRunners:
     refs = tmp_path / 'refs.tsv'
     refs.write_text('synthetic-0000\thello world\nsynthetic-0001\thello there\n')
     steps = run_test_perf(['models.speech.nemotron.transcribe', '--model', 'fake.gguf', '--synthetic', '3',
-                           '--refs', str(refs)], fake_tool_env())
+                           '--refs', str(refs), '--runs', '2'], fake_tool_env())
     result = steps_with(steps, 'Speech Result')[0]
     assert result['scored_files'] == 2
     assert result['wer_percent'] == pytest.approx(25.0)

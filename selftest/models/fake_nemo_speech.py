@@ -30,7 +30,10 @@ elif command == ['transcribe']:
   output_dir = Path(arg('--output-dir'))
   skip = int(os.environ.get('FAKE_NEMO_SPEECH_SKIP_FILES', '0'))
   for path in files[skip:]:
-    (output_dir / f'{path.stem}.txt').write_text('hello world')
+    hypothesis = output_dir / f'{path.stem}.txt'
+    if hypothesis.exists() and '--force' not in sys.argv:
+      sys.exit(f'{hypothesis} exists, pass --force to replace it')
+    hypothesis.write_text('hello world')
 elif command == ['diarize']:
   output_dir = Path(arg('--output-dir'))
   for path in files:

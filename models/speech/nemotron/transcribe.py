@@ -33,7 +33,7 @@ class Model(NemoSpeechCLI):
     return [
       *self.command, 'transcribe', self.corpus.materialize().as_posix(),
       '--model', self.model_file, '--gpu', self.gpu, '--language', get_arg('--language', 'en-US'),
-      *point['args'], '--no-punctuation', '--output-dir', output_dir.as_posix(),
+      *point['args'], '--no-punctuation', '--output-dir', output_dir.as_posix(), '--force',
       *self.extra_args,
     ]
 
