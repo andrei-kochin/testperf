@@ -85,6 +85,14 @@ class TestCorpus:
     shutil.rmtree(first)
     shutil.rmtree(second)
 
+  def test_materialize_skips_other_wav_files(self, tmp_path):
+    self.make_corpus(tmp_path, [1.0])
+    write_wav(tmp_path / 'stray.wave', np.zeros(16000, dtype=np.float32))
+    directory = Corpus(tmp_path).materialize()
+    assert directory != tmp_path
+    assert [p.name for p in directory.iterdir()] == ['utt-0.wav']
+    shutil.rmtree(directory)
+
   def test_materialize_converts_flac(self, tmp_path):
     sf = pytest.importorskip('soundfile')
     write_wav(tmp_path / 'utt-0.wav', np.zeros(16000, dtype=np.float32))

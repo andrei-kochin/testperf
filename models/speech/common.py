@@ -218,13 +218,11 @@ class Corpus:
   def materialize(self):
     """Directory that contains exactly this corpus as .wav files, for tools that take a directory.
 
-    Subsets and corpora with other formats go to temp/speech_subset, keyed by the selected files:
-    WAV files are linked, others (FLAC) converted to 16-bit PCM WAV, since the NeMo-Speech.cpp
-    commands read WAV files only.
+    Always a directory in temp/speech_subset keyed by the selected files, since the NeMo-Speech.cpp
+    commands take every .wav/.wave file in a directory: WAV files are linked, others (FLAC)
+    converted to 16-bit PCM WAV, as those commands read WAV files only.
     """
     convert = [path.suffix.lower() != '.wav' for path in self.files]
-    if not self.is_subset and not any(convert):
-      return self.directory
     stems = [path.stem for path in self.files]
     if len(set(stems)) != len(stems):
       raise Exception('Corpus files must have unique names without extension to be passed as a WAV directory')
